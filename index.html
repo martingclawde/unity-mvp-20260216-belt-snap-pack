@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Belt Snap Pack — MVP</title>
+  <style>
+    :root{--bg:#0b0c10;--panel:#11131a;--border:#24283a;--text:#e8eaf2;--muted:#9aa4b2;--accent:#7aa2f7;}
+    html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;}
+    header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--border);}
+    .pill{border:1px solid var(--border);background:rgba(255,255,255,0.02);border-radius:999px;padding:6px 10px;color:var(--muted);font-size:12px;white-space:nowrap;}
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+    button{background:var(--panel);color:var(--text);border:1px solid var(--border);padding:8px 10px;border-radius:12px;}
+    main{max-width:520px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:12px;}
+
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px;}
+    .title{font-weight:700;}
+    .sub{color:var(--muted);font-size:13px;line-height:1.35;}
+
+    /* Belt */
+    .beltWrap{position:relative;height:92px;overflow:hidden;border-radius:14px;border:1px solid var(--border);background:linear-gradient(180deg,#0a0b11,#070810);} 
+    .belt{position:absolute;inset:0;display:flex;align-items:center;gap:12px;padding:0 14px;}
+    .belt::before{content:"";position:absolute;inset:0;opacity:.22;background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.08) 0 16px, rgba(255,255,255,.03) 16px 32px);
+      mix-blend-mode:screen;}
+
+    .item{position:relative;flex:0 0 auto;width:54px;height:54px;border-radius:14px;border:1px solid rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-weight:800;letter-spacing:.4px;}
+    .item small{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--muted);font-weight:600;}
+
+    /* Packing grid */
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+    .slot{height:62px;border-radius:14px;border:1px dashed rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.35);font-weight:700;position:relative;overflow:hidden;}
+    .slot.filled{border-style:solid;border-color:rgba(255,255,255,.12);} 
+    .slot .lbl{position:absolute;top:6px;left:8px;font-size:10px;color:rgba(255,255,255,.45);font-weight:700;}
+
+    .snapBtn{width:100%;padding:14px 12px;border-radius:14px;background:linear-gradient(180deg,#1b2040,#11162a);border:1px solid rgba(122,162,247,.35);font-size:15px;font-weight:800;}
+    .snapBtn:active{transform:translateY(1px);}
+
+    .shake{animation:shake .18s linear 0s 2;}
+    @keyframes shake{0%{transform:translateX(0)}25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-2px)}100%{transform:translateX(0)}}
+
+    .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0f1220;border:1px solid rgba(255,255,255,.14);color:var(--text);
+      padding:10px 12px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .18s ease;max-width:92vw;}
+    .toast.show{opacity:1;}
+
+    .legend{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+    .chip{border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 10px;font-size:12px;color:var(--muted);}
+    .dot{display:inline-block;width:10px;height:10px;border-radius:999px;margin-right:6px;vertical-align:middle;}
+
+    /* Mobile-friendly */
+    .hint{font-size:12px;color:var(--muted);text-align:center;}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="row">
+      <div class="pill">Score: <b id="score">0</b></div>
+      <div class="pill">Level: <b id="level">1</b></div>
+      <div class="pill">Rule: <b id="rule">3-in-a-row</b></div>
+    </div>
+    <div class="row">
+      <button id="reset">Reset</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="title">Belt</div>
+      <div class="sub">Items move left → right. The <b>left-most</b> one is the next to snap into your pack.</div>
+      <div style="height:10px"></div>
+      <div class="beltWrap">
+        <div id="belt" class="belt" aria-label="belt"></div>
+      </div>
+      <div style="height:10px"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+
+    <button id="snap" class="snapBtn">SNAP ITEM</button>
+    <div class="hint">Tap Snap quickly. Make 3 same icons in a row (horiz/vert) to clear them.</div>
+
+    <div class="card">
+      <div class="title">Pack Grid (4×3)</div>
+      <div class="sub">Bad snaps fill slots. Clear matches to keep space.</div>
+      <div style="height:10px"></div>
+      <div id="grid" class="grid" aria-label="pack grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="title">What this MVP demonstrates</div>
+      <div class="sub">
+        - The “belt feeds items” feel<br>
+        - Snap timing / decision pressure<br>
+        - Pack management (space is the enemy)<br>
+        <br>
+        Next iteration: add special items, combos, and level goals.
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  const beltEl = document.getElementById('belt');
+  const gridEl = document.getElementById('grid');
+  const scoreEl = document.getElementById('score');
+  const levelEl = document.getElementById('level');
+  const ruleEl = document.getElementById('rule');
+  const toastEl = document.getElementById('toast');
+
+  const resetBtn = document.getElementById('reset');
+  const snapBtn = document.getElementById('snap');
+  const legendEl = document.getElementById('legend');
+
+  const ITEMS = [
+    { id:'A', name:'Blue',  color:'#4da3ff', icon:'◆' },
+    { id:'B', name:'Red',   color:'#ff4d4d', icon:'●' },
+    { id:'C', name:'Green', color:'#44d27d', icon:'▲' },
+    { id:'D', name:'Gold',  color:'#ffd34d', icon:'■' },
+  ];
+
+  const W = 4, H = 3;
+  const CAP = W*H;
+
+  let level = 1;
+  let score = 0;
+  let time = 0;
+
+  // belt items (queue)
+  let belt = [];
+
+  // grid state: array length CAP, each cell is item id or null
+  let grid = new Array(CAP).fill(null);
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastEl._t);
+    toastEl._t = setTimeout(()=>toastEl.classList.remove('show'), 950);
+  }
+
+  function randItemId() {
+    // slightly increase variety with level
+    const max = Math.min(ITEMS.length, 2 + Math.floor(level/2));
+    return ITEMS[Math.floor(Math.random()*max)].id;
+  }
+
+  function getItem(id){ return ITEMS.find(x=>x.id===id); }
+
+  function initLegend(){
+    legendEl.innerHTML = '';
+    for (const it of ITEMS) {
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      chip.innerHTML = `<span class="dot" style="background:${it.color}"></span>${it.icon} ${it.name}`;
+      legendEl.appendChild(chip);
+    }
+  }
+
+  function renderBelt(){
+    beltEl.innerHTML = '';
+    for (let i=0;i<belt.length;i++) {
+      const id = belt[i];
+      const it = getItem(id);
+      const el = document.createElement('div');
+      el.className = 'item';
+      el.style.background = `linear-gradient(180deg, ${it.color}33, ${it.color}14)`;
+      el.style.borderColor = it.color + '55';
+      el.style.color = '#fff';
+      el.textContent = it.icon;
+      const sm = document.createElement('small');
+      sm.textContent = (i===0)?'NEXT':'';
+      el.appendChild(sm);
+      beltEl.appendChild(el);
+    }
+  }
+
+  function renderGrid(){
+    gridEl.innerHTML = '';
+    for (let i=0;i<CAP;i++) {
+      const slot = document.createElement('div');
+      const v = grid[i];
+      slot.className = 'slot' + (v? ' filled':'');
+      const lbl = document.createElement('div');
+      lbl.className = 'lbl';
+      lbl.textContent = String(i+1);
+      slot.appendChild(lbl);
+      if (v) {
+        const it = getItem(v);
+        slot.style.background = `linear-gradient(180deg, ${it.color}2a, ${it.color}10)`;
+        slot.style.borderColor = it.color + '55';
+        slot.style.color = '#fff';
+        slot.textContent = it.icon;
+      } else {
+        slot.textContent = '';
+      }
+      gridEl.appendChild(slot);
+    }
+  }
+
+  function updateHUD(){
+    scoreEl.textContent = String(score);
+    levelEl.textContent = String(level);
+    ruleEl.textContent = '3-in-a-row';
+  }
+
+  function firstEmptyIndex(){
+    return grid.findIndex(x => x == null);
+  }
+
+  function indexToXY(i){ return {x: i%W, y: Math.floor(i/W)}; }
+  function xyToIndex(x,y){ return y*W + x; }
+
+  function findMatches() {
+    // returns list of indices to clear for any 3-in-a-row (horiz/vert)
+    const toClear = new Set();
+
+    // horizontal
+    for (let y=0;y<H;y++) {
+      for (let x=0;x<=W-3;x++) {
+        const i1=xyToIndex(x,y), i2=xyToIndex(x+1,y), i3=xyToIndex(x+2,y);
+        const a=grid[i1], b=grid[i2], c=grid[i3];
+        if (a && a===b && b===c) { toClear.add(i1); toClear.add(i2); toClear.add(i3); }
+      }
+    }
+    // vertical
+    for (let x=0;x<W;x++) {
+      for (let y=0;y<=H-3;y++) {
+        const i1=xyToIndex(x,y), i2=xyToIndex(x,y+1), i3=xyToIndex(x,y+2);
+        const a=grid[i1], b=grid[i2], c=grid[i3];
+        if (a && a===b && b===c) { toClear.add(i1); toClear.add(i2); toClear.add(i3); }
+      }
+    }
+
+    return [...toClear];
+  }
+
+  function clearMatches() {
+    const m = findMatches();
+    if (m.length === 0) return 0;
+    for (const idx of m) grid[idx] = null;
+
+    // gravity (fall down)
+    for (let x=0;x<W;x++) {
+      const col = [];
+      for (let y=H-1;y>=0;y--) {
+        const v = grid[xyToIndex(x,y)];
+        if (v) col.push(v);
+      }
+      for (let y=H-1;y>=0;y--) {
+        grid[xyToIndex(x,y)] = col[H-1-y] || null;
+      }
+    }
+
+    return m.length;
+  }
+
+  function snap() {
+    if (belt.length === 0) return;
+    const empty = firstEmptyIndex();
+    if (empty === -1) {
+      toast('PACK FULL — game over');
+      gridEl.classList.add('shake');
+      setTimeout(()=>gridEl.classList.remove('shake'), 240);
+      return;
+    }
+
+    const id = belt.shift();
+    grid[empty] = id;
+
+    // resolve combos
+    let clearedTotal = 0;
+    let loops = 0;
+    while (loops++ < 6) {
+      const cleared = clearMatches();
+      if (!cleared) break;
+      clearedTotal += cleared;
+      score += cleared;
+    }
+
+    if (clearedTotal) {
+      toast(`CLEARED ${clearedTotal}!`);
+    }
+
+    // level up if score crosses threshold
+    const next = level * 18;
+    if (score >= next) {
+      level++;
+      toast('LEVEL UP');
+    }
+
+    // refill belt so it feels continuous
+    while (belt.length < 7) belt.push(randItemId());
+
+    renderBelt();
+    renderGrid();
+    updateHUD();
+  }
+
+  function reset() {
+    level = 1;
+    score = 0;
+    time = 0;
+    grid = new Array(CAP).fill(null);
+    belt = [];
+    for (let i=0;i<7;i++) belt.push(randItemId());
+    initLegend();
+    renderBelt();
+    renderGrid();
+    updateHUD();
+  }
+
+  // belt animation (simple translate illusion)
+  function tick(){
+    time += 16;
+    const offset = (time/12) % 66;
+    beltEl.style.transform = `translateX(${offset}px)`;
+    requestAnimationFrame(tick);
+  }
+
+  snapBtn.addEventListener('click', snap);
+  document.body.addEventListener('touchstart', (e)=>{
+    const t = e.target;
+    if (t && (t.tagName === 'BUTTON')) return;
+    // tap anywhere below header to snap (mobile)
+    if (e.touches && e.touches.length === 1) snap();
+  }, {passive:true});
+  resetBtn.addEventListener('click', reset);
+
+  reset();
+  tick();
+})();
+</script>
+</body>
+</html>
